@@ -10,13 +10,40 @@
 
 [English](README.md) · **简体中文**
 
-[症状速查表](#30-秒症状速查表) · [排障决策流](#排障决策流) · [快速开始](#快速开始) · [脚本与文档索引](#脚本与文档索引) · [兜底与旧版脚本](#兜底脚本与旧版兼容) · [常见问题](#常见问题)
+[一键给 AI 排障](#一键复制给-ai-排障) · [症状速查表](#30-秒症状速查表) · [排障决策流](#排障决策流) · [快速开始](#快速开始) · [脚本与文档索引](#脚本与文档索引) · [兜底与旧版脚本](#兜底脚本与旧版兼容) · [常见问题](#常见问题)
 
 </div>
 
 ---
 
 仓库内所有路径与示例均已脱敏；执行命令时请将 `<Codex安装目录>`、`<version>`、`%USERPROFILE%` 等占位符替换为本机实际路径。
+
+## 一键复制给 AI 排障
+
+正在使用 **Codex**、**Claude Code**、**Cursor** 等本地 AI 编程助手？点击下方代码块右上角的 **复制按钮**，直接发给 AI 即可按本仓库规范自动完成体检与安全修复：
+
+```text
+请参照 https://github.com/YOIMIYA66/codex-browser-use-fix 的排障手册与脚本，帮我诊断并修复 Windows 上 Codex Desktop 内置的 Browser / Chrome / Computer Use 插件问题。
+
+请严格遵守以下步骤与安全红线：
+1. 先克隆或更新该仓库，阅读 README.zh-CN.md 与相关 docs/ 文档，首先运行只读体检脚本（不要直接改配置）：
+   powershell -ExecutionPolicy Bypass -File .\scripts\check-codex-browser-health.ps1
+2. 先向我汇报三层版本对照结果（Desktop AppX 版本、当前 openai-bundled runtime marketplace 路径与 EFS 加密属性、已安装 browser / chrome / computer-use 缓存版本），说明具体哪一层失同步。
+3. 优先走 Codex Desktop 原生同步：
+   - 若 config.toml 仍指向带版本号的 WindowsApps 目录或手工旧快照，先备份 %USERPROFILE%\.codex\config.toml，移除旧注册，再提醒我彻底退出 Codex Desktop（含系统托盘图标）并重启复检。
+4. 仅在完整重启后仍无法原生恢复时，先给出方案并经我确认后再执行定向修复：
+   - 缺失 Desktop / CUA 运行时（bin\<hash> 或 runtimes\cua_node\<hash>）或 Chrome Native Host 缺失：先运行 .\scripts\repair-codex-chrome-runtime.ps1 -WhatIf 预检，我确认后再实际执行并彻底重启 Desktop。
+   - Marketplace 持续版本漂移或 EFS 错误 6000：按 docs/update-safe-bundled-marketplace.md 与 docs/26.901-marketplace-drift-and-backup-cleanup.zh-CN.md 执行「备份 -> robocopy /XJ /COPY:DAT /DCOPY:DAT /A-:E 暂存 -> 全量 SHA-256 校验 -> 原子切换 -> 一次性 codex plugin add」。
+5. 严格禁令（绝对不要做）：
+   - 不要为当前 Browser / Chrome 插件添加已移除的 `remote_control = true`。
+   - 不要创建定时任务反复执行 `codex plugin add chrome@openai-bundled`。
+   - 不要用旧注册表键 `com.openai.codex` 判断，必须核对当前 Native Host 名称 `com.openai.codexextension`。
+   - 不要用 PowerShell 整体 `Set-Content` 重写含中文路径的 config.toml；任何修改前后都要备份并用 Python `tomllib` 校验 TOML 语法。
+   - 不要在 Chrome 可能占用 `extension-host.exe` 时提前删除 `plugins\cache\openai-bundled\chrome\latest`。
+6. 修复后重新运行 `check-codex-browser-health.ps1` 与 `codex debug prompt-input "test browser and chrome plugins"` 验证插件加载；如需启动含空格的 Chrome Profile 必须加引号（如 `--profile-directory="Profile 1"`）。最后汇报备份路径、改动文件与验证结果。
+```
+
+---
 
 ## 30 秒症状速查表
 

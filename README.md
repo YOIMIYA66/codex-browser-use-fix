@@ -10,13 +10,40 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-[Triage Table](#30-second-triage-table) · [Decision Flow](#troubleshooting-flow) · [Quick Start](#quick-start) · [Runbooks & Scripts](#runbooks--scripts) · [Fallback Scripts](#manual-fallbacks--legacy-recovery) · [FAQ](#faq)
+[AI Prompt](#one-click-ai-troubleshooting-prompt) · [Triage Table](#30-second-triage-table) · [Decision Flow](#troubleshooting-flow) · [Quick Start](#quick-start) · [Runbooks & Scripts](#runbooks--scripts) · [Fallback Scripts](#manual-fallbacks--legacy-recovery) · [FAQ](#faq)
 
 </div>
 
 ---
 
 All paths and examples are sanitized. Replace placeholders such as `<Codex install directory>`, `<version>`, and `%USERPROFILE%` with values from your own machine.
+
+## One-Click AI Troubleshooting Prompt
+
+Using **Codex**, **Claude Code**, **Cursor**, or another local Windows coding agent? Click the copy icon in the top-right corner of the box below and paste it directly to your AI assistant:
+
+```text
+Please diagnose and repair my Windows Codex Desktop bundled Browser / Chrome / Computer Use plugins using the runbook and scripts in https://github.com/YOIMIYA66/codex-browser-use-fix.
+
+Follow these strict steps and guardrails:
+1. Clone or pull the repo locally, read README.md and the relevant docs/, and start with the read-only health check:
+   powershell -ExecutionPolicy Bypass -File .\scripts\check-codex-browser-health.ps1
+2. Report the exact versions across all layers (Desktop AppX, active openai-bundled runtime marketplace, EFS encryption attribute, and installed browser / chrome / computer-use cache) before changing anything.
+3. Prefer Codex Desktop's native reconciliation first:
+   - If config.toml points to a versioned WindowsApps directory or an older manual snapshot, back up %USERPROFILE%\.codex\config.toml first, remove the stale marketplace registration, and ask me to fully quit Codex Desktop (including the system tray icon) and relaunch it.
+4. Only if native reconciliation fails after full restart, take the targeted repair path after explaining the plan and getting my approval:
+   - Missing Desktop/CUA runtime (bin\<hash> or runtimes\cua_node\<hash>) or missing Chrome Native Host: dry-run .\scripts\repair-codex-chrome-runtime.ps1 -WhatIf first, then run without -WhatIf after approval, and have me fully restart Desktop.
+   - Persistent marketplace version drift or EFS error 6000: follow docs/update-safe-bundled-marketplace.md (backup -> robocopy /XJ /COPY:DAT /DCOPY:DAT /A-:E staging -> full SHA-256 verification -> atomic swap -> one-shot codex plugin add).
+5. Hard rules — NEVER do the following:
+   - Do NOT add the removed `remote_control = true` feature on current Browser / Chrome builds.
+   - Do NOT create scheduled tasks that repeatedly run `codex plugin add chrome@openai-bundled`.
+   - Do NOT check legacy registry key `com.openai.codex`; verify `com.openai.codexextension` instead.
+   - Do NOT rewrite %USERPROFILE%\.codex\config.toml with full `Set-Content` (may corrupt non-ASCII project paths); always validate TOML syntax with Python `tomllib` after any edit.
+   - Do NOT delete `plugins\cache\openai-bundled\chrome\latest` upfront while Chrome may lock `extension-host.exe`.
+6. Finish by rerunning `check-codex-browser-health.ps1`, verifying `codex debug prompt-input "test browser and chrome plugins"`, and checking live navigation (quoting `--profile-directory="Profile 1"` if Chrome profiles contain spaces). Report backup paths, changed files, and verification output.
+```
+
+---
 
 ## 30-Second Triage Table
 
